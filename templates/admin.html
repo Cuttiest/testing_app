@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель управления обучением АЭС</title>
+    <!-- Подключаем библиотеку графиков Chart.js через CDN -->
+    <script src="jsdelivr.net"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #f1f5f9; margin: 0; padding: 40px 20px; }
+        .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; max-width: 1200px; margin: 0 auto; }
+        @media (max-width: 900px) { .admin-grid { grid-template-columns: 1fr; } }
+        .block-card { background: rgba(15, 23, 42, 0.6); border: 1px solid #334155; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+        h1, h2 { text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px; margin: 0 0 20px 0; }
+        h1 { grid-column: 1 / -1; text-align: center; color: #22d3ee; font-size: 28px; }
+        h2 { font-size: 18px; color: #94a3b8; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+        
+        .history-table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+        .history-table th { color: #64748b; text-transform: uppercase; font-size: 11px; font-weight: 700; padding: 12px 8px; border-bottom: 1px solid #334155; }
+        .history-table td { padding: 12px 8px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+        
+        .nav-links { text-align: center; margin-top: 40px; grid-column: 1 / -1; }
+        .nav-links a { color: #22d3ee; text-decoration: none; font-weight: 600; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="admin-grid">
+        <h1>⚛️ Консоль аналитики и мониторинга знаний персонала</h1>
+
+        <!-- БЛОК 1: Результаты всех тестирований -->
+        <div class="block-card">
+            <h2>Протоколы аттестации сотрудников</h2>
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Сотрудник</th>
+                        <th>Дата</th>
+                        <th style="text-align: right;">Результат</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-table-body">
+                    <tr><td colspan="3" style="text-align: center; color:#64748b;">Сбор данных...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- БЛОК 2: График «Проблемных» вопросов -->
+        <div class="block-card">
+            <h2>Анализ задержки ответов (Топ трудных вопросов)</h2>
+            <div style="position: relative; height:300px; width:100%;">
+                <canvas id="analyticsChart"></canvas>
+            </div>
+        </div>
+
+        <div class="nav-links">
+            <a href="/">◀ На главную страницу тестирования</a>
+        </div>
+    </div>
+
+    <script>
+        let myChart = null;
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                let response = await fetch('/api/v1/admin/dashboard');
+                let data = await response.json();
+                
+                if (data.status === 'success') {
+                    // 1. Наполнение таблицы результатов
+                    let tbody = document.getElementById('admin-table-body');
+                    tbody.innerHTML = '';
+                    if (data.table.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color:#64748b;">Нет записей.</td></tr>';
+                    } else {
+                        data.table.forEach(r => {
+                            let tr = document.createElement('tr');
+                            tr.innerHTML = `<td><b>${r.login}</b></td><td>${r.date}</td><td style="text-align: right; color:#34d399; font-weight:700;">${r.correct} / ${r.total}</td>`;
+                            tbody.appendChild(tr);
+                        });
+                    }
+
+                    // 2. Инициализация диаграммы Chart.js
+                    const ctx = document.getElementById('analyticsChart').getContext('2d');
+                    myChart = new Chart(ctx, {
+                        type: 'bar', // Столбчатая диаграмма
+                        data: {
+                            labels: data.analytics.labels,
+                            datasets: [{
+                                label: 'Среднее время размышления (сек)',
+                                data: data.analytics.values,
+                                backgroundColor: 'rgba(34, 211, 238, 0.2)',
+                                borderColor: 'rgba(34, 211, 238, 1)',
+                                borderWidth: 1,
+                                borderRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: { beginAtZero: true, grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+                                x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 } } }
+                            },
+                            plugins: { legend: { labels: { color: '#f1f5f9' } } }
+                        }
+                    });
+
+                }
+            } catch (err) {
+                console.error("Ошибка аналитики:", err);
+            }
+        });
+    </script>
+</body>
+</html>

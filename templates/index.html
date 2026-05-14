@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Система адаптивной аттестации АЭС</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            background: radial-gradient(ellipse at top, #1e293b, #0f172a, #020617);
+            color: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before, body::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(120px);
+            z-index: -1;
+            pointer-events: none;
+        }
+        body::before { top: 20%; left: -100px; width: 400px; height: 400px; background: rgba(6, 182, 212, 0.08); }
+        body::after { bottom: 20%; right: -100px; width: 400px; height: 400px; background: rgba(99, 102, 241, 0.08); }
+
+        .quiz-container {
+            width: 100%;
+            max-width: 580px; 
+            margin: 16px;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(51, 65, 85, 0.8);
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 0 30px -5px rgba(6, 182, 212, 0.25);
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .system-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #94a3b8;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        .pulse-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+            transition: background-color 0.3s ease;
+        }
+        .dot-cyan { background: #22d3ee; }
+        .dot-amber { background: #fbbf24; }
+        .dot-rose { background: #f43f5e; }
+
+        .logout-btn {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #f43f5e;
+            text-decoration: none;
+            font-weight: 700;
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            padding: 4px 12px;
+            border-radius: 6px;
+            background: rgba(244, 63, 94, 0.05);
+            transition: all 0.2s;
+        }
+        .logout-btn:hover {
+            background: #f43f5e;
+            color: #020617;
+            box-shadow: 0 0 10px rgba(244, 63, 94, 0.3);
+        }
+
+        /* Стиль для кнопки админа */
+        .admin-link-btn {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #22d3ee;
+            text-decoration: none;
+            font-weight: 700;
+            border: 1px solid rgba(6, 182, 212, 0.3);
+            padding: 4px 12px;
+            border-radius: 6px;
+            background: rgba(6, 182, 212, 0.05);
+            transition: all 0.2s;
+            display: none; /* Скрыта по умолчанию, включится через JS */
+        }
+        .admin-link-btn:hover {
+            background: #06b6d4;
+            color: #020617;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.4);
+        }
+
+        .tabs-nav { display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 1px solid #334155; padding-bottom: 12px; }
+        .tab-link { background: none; border: none; color: #64748b; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; padding: 6px 12px; border-radius: 6px; transition: all 0.2s; }
+        .tab-link:hover { color: #cbd5e1; background: rgba(51, 65, 85, 0.2); }
+        .tab-link.active { color: #22d3ee; background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.2); }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 800;
+            text-align: center;
+            margin-top: 12px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #ffffff, #cbd5e1, #22d3ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        h2 { font-size: 20px; font-weight: 800; margin: 0 0 8px 0; text-transform: uppercase; }
+        .subtitle { color: #94a3b8; text-align: center; font-size: 14px; line-height: 1.6; margin-bottom: 24px; }
+        
+        .btn-primary {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(to right, #06b6d4, #6366f1);
+            color: #020617;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(6, 182, 212, 0.2);
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(6, 182, 212, 0.35);
+            filter: brightness(1.1);
+        }
+
+        .meta-panel { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            font-size: 12px; 
+            font-weight: 700; 
+            text-transform: uppercase; 
+            color: #94a3b8; 
+            margin-bottom: 16px; 
+        }
+        .meta-val { color: #22d3ee; }
+        
+        .diff-badge { padding: 2px 10px; border-radius: 6px; font-size: 11px; min-width: 70px; text-align: center; }
+        .diff-1 { background: rgba(16, 185, 129, 0.1); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.2); }
+        .diff-2 { background: rgba(245, 158, 11, 0.1); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.2); }
+        .diff-3 { background: rgba(244, 63, 94, 0.1); color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.2); }
+
+        .progress-track { width: 100%; background: #0f172a; border: 1px solid rgba(51, 65, 85, 0.5); height: 8px; border-radius: 9999px; margin-bottom: 12px; position: relative; }
+        .progress-bar { height: 100%; background: linear-gradient(to right, #06b6d4, #6366f1); border-radius: 9999px; width: 0%; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        .timer-panel { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #94a3b8; margin-bottom: 12px; }
+        .timer-track { width: 100%; background: #0f172a; height: 4px; border-radius: 9999px; margin-bottom: 20px; overflow: hidden; }
+        .timer-bar { height: 100%; background: #f43f5e; width: 100%; transition: width 0.1s linear; }
+
+        .question-box { background: rgba(15, 23, 42, 0.4); border: 1px solid #334155; padding: 20px; border-radius: 12px; min-height: 80px; display: flex; align-items: center; margin-bottom: 24px; position: relative; }
+        .question-box::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(to bottom, #06b6d4, #6366f1); border-radius: 12px 0 0 12px; }
+        .question-text { font-size: 15px; font-weight: 500; line-height: 1.6; color: #e2e8f0; margin: 0; }
+
+        .answers-list { display: flex; flex-direction: column; gap: 10px; }
+        .btn-answer {
+            width: 100%;
+            text-align: left;
+            padding: 16px;
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid #334155;
+            color: #cbd5e1;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn-answer:hover {
+            border-color: rgba(6, 182, 212, 0.5);
+            background: linear-gradient(to right, rgba(6, 182, 212, 0.05), transparent);
+            color: #22d3ee;
+        }
+        .btn-answer::after { content: '→'; color: #475569; font-weight: 700; transition: color 0.15s; }
+        .btn-answer:hover::after { color: #22d3ee; }
+
+        .result-box { text-align: center; background: linear-gradient(to bottom, #0f172a, #020617); border: 1px solid #334155; padding: 24px; border-radius: 16px; display: inline-block; min-width: 240px; margin: 16px 0; }
+        .score-num { font-size: 36px; font-weight: 900; color: #fff; letter-spacing: -1px; }
+        .score-lbl { font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 700; margin-top: 4px; letter-spacing: 0.5px; }
+
+        .review-section { margin-top: 20px; text-align: left; max-height: 350px; overflow-y: auto; padding-right: 8px; }
+        .review-section::-webkit-scrollbar { width: 6px; }
+        .review-section::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        .review-item { background: rgba(30, 41, 59, 0.3); border: 1px solid #1e293b; padding: 14px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; }
+        .review-q-text { font-weight: 600; color: #e2e8f0; margin-bottom: 6px; }
+        .review-status-row { display: flex; justify-content: space-between; font-size: 11px; text-transform: uppercase; font-weight: 700; }
+        .status-correct { color: #34d399; }
+        .status-wrong { color: #f43f5e; }
+
+        .history-table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+        .history-table th { color: #64748b; text-transform: uppercase; font-size: 11px; font-weight: 700; padding: 12px 8px; border-bottom: 1px solid #334155; }
+        .history-table td { padding: 12px 8px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+        .history-table tr:hover td { color: #fff; background: rgba(51, 65, 85, 0.1); }
+
+        .screen { display: none; }
+        .screen.active { display: block; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .icon-wrapper { display: inline-flex; padding: 16px; border-radius: 16px; font-size: 32px; margin-bottom: 8px; }
+        .icon-cyan { background: rgba(6, 182, 212, 0.15); border: 1px solid rgba(6, 182, 212, 0.3); color: #22d3ee; }
+        .icon-emerald { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; }
+
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.9); } }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container" id="main-card">
+
+        <!-- СЦЕНА 1: Старт -->
+        <div id="screen-start" class="screen active" style="text-align: center; padding: 16px 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <div class="system-badge">
+                    <span class="pulse-dot dot-cyan"></span>
+                    <span>Ready</span>
+                </div>
+                <!-- Сюда встанет кнопка админа, если у юзера роль 'admin' -->
+                <a href="/admin" class="admin-link-btn" id="btn-admin-panel">Консоль управления</a>
+                <a href="/logout" class="logout-btn">Выход</a>
+            </div>
+
+            <div class="icon-wrapper icon-cyan">⚛️</div>
+            <h1>Интеллектуальный Тест</h1>
+            <p class="subtitle">Система динамической оценки знаний. Сложность вопросов автоматически адаптируется под ваши ответы в реальном времени.</p>
+            <p style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #64748b; margin-bottom: 20px;">
+            Статус авторизации: <span id="lbl-user-role" style="color: #22d3ee; font-weight: 700;">Определение...</span>
+            </p>
+            <button class="btn-primary" id="start-btn" onclick="startQuiz()">Запустить тестирование</button>
+        </div>
+
+        <!-- СЦЕНА 2: Тест -->
+        <div id="screen-quiz" class="screen">
+            <div class="meta-panel">
+                <div style="flex: 1; text-align: left;">Прогресс: <span class="meta-val" id="lbl-count">1</span> <span style="color:#334155;">/</span> 30</div>
+                
+                <div class="system-badge" style="flex: 0 1 auto;">
+                    <span class="pulse-dot dot-cyan" id="sys-dot"></span>
+                    <span>Live System</span>
+                </div>
+                
+                <div style="flex: 1; text-align: right;">Сложность: <span id="badge-diff" class="diff-badge diff-1">Базовый</span></div>
+            </div>
+            
+            <div class="progress-track">
+                <div class="progress-bar" id="bar-progress"></div>
+            </div>
+
+            <div class="timer-panel">
+                <div>Ограничение по времени</div>
+                <div id="lbl-timer" style="color: #f43f5e; font-weight: 800;">20s</div>
+            </div>
+            <div class="timer-track">
+                <div class="timer-bar" id="bar-timer"></div>
+            </div>
+
+            <div class="question-box">
+                <p class="question-text" id="lbl-question-text">Загрузка вопроса...</p>
+            </div>
+
+            <div class="answers-list" id="box-answers"></div>
+        </div>
+
+        <!-- СЦЕНА 3: Результат -->
+        <div id="screen-result" class="screen" style="text-align: center; padding: 16px 0;">
+            <div class="icon-wrapper icon-emerald">🏆</div>
+            <h2 style="color: #34d399;">Тест завершен</h2>
+            <p class="subtitle" style="margin-bottom: 0;">Ваш результат сохранен в архив верификации</p>
+            
+            <div class="result-box">
+                <div class="score-num" id="lbl-score">0 / 30</div>
+                <div class="score-lbl">правильных ответов</div>
+            </div>
+            
+            <button class="btn-primary" style="background: #1e293b; color: #cbd5e1; border: 1px solid #334155; margin-bottom: 24px;" onclick="window.location.reload()">Пройти повторно</button>
+
+            <div class="tabs-nav">
+                <button class="tab-link active" onclick="switchTab('tab-current')">Текущая сессия</button>
+                <button class="tab-link" onclick="switchTab('tab-archive')">Архив верификации</button>
+            </div>
+
+            <div id="tab-current" class="tab-content active review-section">
+                <div id="review-list"></div>
+            </div>
+
+            <div id="tab-archive" class="tab-content review-section">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Дата прохождения</th>
+                            <th style="text-align: right;">Результат</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table-body">
+                        <tr><td colspan="2" style="text-align: center; color: #64748b;">Загрузка архива...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allQuestions = [];
+        let askedIds = [];
+        let currentDifficulty = 1;
+        let correctCount = 0;
+        let totalLimit = 30;
+        let userSessionHistory = [];
+
+        let timerInterval = null;
+        let timeLeft = 20;
+        let currentQuestionObj = null;
+
+        function getDifficultyLabel(level) {
+            if (level === 1) return 'Базовый';
+            if (level === 2) return 'Средний';
+            return 'Эксперт';
+        }
+
+        function changeScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-link').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+            
+            if (tabId === 'tab-archive') {
+                loadGlobalHistory();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                let response = await fetch('/api/v1/questions/all');
+                let data = await response.json();
+                if (data.status === 'success') {
+                    allQuestions = data.questions;
+                    console.log("Вопросы загружены.");
+                    
+                    // Активируем кнопку админа, если роль совпадает
+                    if (data.user_role === 'admin') {
+                        document.getElementById('btn-admin-panel').style.display = 'inline-block';
+                        document.getElementById('lbl-user-role').innerText = data.user_role === 'admin' ? 'Администратор' : 'Сотрудник';
+                    }
+                } else {
+                    alert("Ошибка базы данных.");
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        });
+
+        function startQuiz() {
+            if (allQuestions.length === 0) {
+                alert("Банк вопросов пуст. Проверьте init_db.py.");
+                return;
+            }
+            changeScreen('screen-quiz');
+            generateNextQuestion();
+        }
+
+        function stopTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+        }
+
+        function startTimer() {
+            stopTimer();
+            timeLeft = 20;
+            document.getElementById('lbl-timer').innerText = `${timeLeft}s`;
+            document.getElementById('bar-timer').style.width = '100%';
+
+            timerInterval = setInterval(() => {
+                timeLeft -= 0.1;
+                if (timeLeft <= 0) {
+                    stopTimer();
+                    document.getElementById('lbl-timer').innerText = '0s';
+                    document.getElementById('bar-timer').style.width = '0%';
+                    
+                    let correctAnsObj = currentQuestionObj.answers.find(a => a.is_correct);
+                    let correctText = correctAnsObj ? correctAnsObj.text : '';
+                    
+                    handleAnswer(false, currentQuestionObj.text, "Время истекло", correctText);
+                } else {
+                    document.getElementById('lbl-timer').innerText = `${Math.ceil(timeLeft)}s`;
+                    document.getElementById('bar-timer').style.width = `${(timeLeft / 20) * 100}%`;
+                }
+            }, 100);
+        }
+
+        function handleAnswer(isCorrect, questionText, selectedAnswerText, correctAnswerText) {
+            stopTimer();
+            
+            let timeSpent = parseFloat((20 - timeLeft).toFixed(1));
+            if (timeSpent < 0.1) timeSpent = 20.0;
+
+            userSessionHistory.push({
+                question: questionText,
+                selected: selectedAnswerText,
+                correctAnswer: correctAnswerText,
+                isCorrect: isCorrect,
+                time_spent: timeSpent
+            });
+
+            if (isCorrect) {
+                correctCount++;
+                currentDifficulty = Math.min(3, currentDifficulty + 1);
+            } else {
+                currentDifficulty = Math.max(1, currentDifficulty - 1);
+            }
+
+            if (askedIds.length >= totalLimit) {
+                showResults();
+                return;
+            }
+
+            generateNextQuestion();
+        }
+
+        function generateNextQuestion() {
+            let nextQ = allQuestions.find(q => q.difficulty === currentDifficulty && !askedIds.includes(q.id));
+
+            if (!nextQ) {
+                let remainingQuestions = allQuestions.filter(q => !askedIds.includes(q.id));
+                if (remainingQuestions.length > 0) {
+                    remainingQuestions.sort((a, b) => {
+                        let distA = Math.abs(a.difficulty - currentDifficulty);
+                        let distB = Math.abs(b.difficulty - currentDifficulty);
+                        return distA - distB;
+                    });
+                    nextQ = remainingQuestions[0];
+                }
+            }
+
+            if (!nextQ) {
+                showResults();
+                return;
+            }
+
+            currentQuestionObj = nextQ;
+            askedIds.push(nextQ.id);
+            renderQuestion(nextQ);
+            startTimer();
+        }
+
+        function renderQuestion(q) {
+            document.getElementById('lbl-count').innerText = askedIds.length;
+            currentDifficulty = q.difficulty; 
+
+            let badge = document.getElementById('badge-diff');
+            badge.innerText = getDifficultyLabel(q.difficulty);
+            badge.className = `diff-badge diff-${q.difficulty}`;
+
+            let dot = document.getElementById('sys-dot');
+            dot.className = 'pulse-dot';
+            if (q.difficulty === 1) dot.classList.add('dot-cyan');
+            if (q.difficulty === 2) dot.classList.add('dot-amber');
+            if (q.difficulty === 3) dot.classList.add('dot-rose');
+
+            let percent = (askedIds.length / totalLimit) * 100;
+            document.getElementById('bar-progress').style.width = `${percent}%`;
+            document.getElementById('lbl-question-text').innerText = q.text;
+
+            let container = document.getElementById('box-answers');
+            container.innerHTML = '';
+            
+            let shuffledAnswers = [...q.answers];
+            for (let i = shuffledAnswers.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffledAnswers[i], shuffledAnswers[j]] = [shuffledAnswers[j], shuffledAnswers[i]];
+            }
+            
+            let correctAnsObj = q.answers.find(a => a.is_correct);
+            let correctText = correctAnsObj ? correctAnsObj.text : '';
+
+            shuffledAnswers.forEach(ans => {
+                let btn = document.createElement('button');
+                btn.className = 'btn-answer';
+                btn.innerText = ans.text;
+                btn.onclick = () => handleAnswer(ans.is_correct, q.text, ans.text, correctText);
+                container.appendChild(btn);
+            });
+        }
+
+        async function showResults() {
+            stopTimer();
+            document.getElementById('lbl-score').innerText = `${correctCount} / ${askedIds.length}`;
+            document.getElementById('main-card').style.boxShadow = '0 0 30px -5px rgba(16, 185, 129, 0.25)';
+            
+            let reviewContainer = document.getElementById('review-list');
+            reviewContainer.innerHTML = '';
+
+            userSessionHistory.forEach((item, index) => {
+                let div = document.createElement('div');
+                div.className = 'review-item';
+                let statusClass = item.isCorrect ? 'status-correct' : 'status-wrong';
+                let statusText = item.isCorrect ? '✓ Верно' : '✕ Ошибка / Таймаут';
+
+                div.innerHTML = `
+                    <div class="review-q-text">${index + 1}. ${item.question}</div>
+                    <div style="margin-bottom: 4px; color: #94a3b8;">Ваш ответ: <span style="color:#fff">${item.selected}</span> (${item.time_spent} сек.)</div>
+                    ${!item.isCorrect ? `<div style="margin-bottom: 4px; color: #64748b;">Правильный ответ: <span style="color:#34d399">${item.correctAnswer}</span></div>` : ''}
+                    <div class="review-status-row"><span class="${statusClass}">${statusText}</span></div>
+                `;
+                reviewContainer.appendChild(div);
+            });
+
+            changeScreen('screen-result');
+
+            try {
+                await fetch('/api/v1/results/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ correct: correctCount, total: askedIds.length, logs: userSessionHistory })
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function loadGlobalHistory() {
+            let tbody = document.getElementById('history-table-body');
+            try {
+                let response = await fetch('/api/v1/results/history');
+                let data = await response.json();
+                
+                if (data.status === 'success') {
+                    tbody.innerHTML = '';
+                    if (data.history.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: #64748b;">История пуста.</td></tr>';
+                        return;
+                    }
+                    data.history.forEach(item => {
+                        let tr = document.createElement('tr');
+                        tr.innerHTML = `<td>${item.date}</td><td style="text-align: right; font-weight: 700; color: #34d399;">${item.correct} из ${item.total}</td>`;
+                        tbody.appendChild(tr);
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: #f43f5e;">Ошибка загрузки.</td></tr>';
+                }
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: #f43f5e;">Ошибка соединения.</td></tr>';
+            }
+        }
+    </script>
+</body>
+</html>
